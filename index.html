@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wirtschaftlichkeitssimulation PV + Grünstromspeicher · W Power</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0;
+        }
+        
+        body { 
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #e3f2fd 0%, #f0f7fa 100%);
+            color: #0e353f; 
+            padding: 2rem 1rem;
+            line-height: 1.6;
+        }
+        
+        .calculator { 
+            max-width: 1400px; 
+            width: 100%; 
+            margin: 0 auto;
+            background: white; 
+            border-radius: 24px; 
+            box-shadow: 0 20px 60px rgba(0,45,55,0.12); 
+            padding: 2.5rem; 
+        }
+        
+        .header-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .logo-container {
+            flex-shrink: 0;
+        }
+        
+        .logo-container img {
+            height: 60px;
+            width: auto;
+            object-fit: contain;
+        }
+        
+        .title-container {
+            flex: 1;
+            min-width: 300px;
+        }
+        
+        h1 { 
+            font-size: 2rem; 
+            font-weight: 700; 
+            color: #06313a; 
+            display: flex; 
+            align-items: center;
+            gap: 12px; 
+            flex-wrap: wrap;
+            margin-bottom: 0.5rem;
+        }
+        
+        h1 span { 
+            background: linear-gradient(135deg, #d0e3e9 0%, #c2d7dd 100%);
+            padding: 0.3rem 1.3rem; 
+            border-radius: 50px; 
+            font-size: 0.9rem; 
+            font-weight: 600; 
+            color: #0b4c59; 
+            box-shadow: 0 2px 8px rgba(11,76,89,0.1);
+        }
+        
+        .sub { 
+            color: #1f5864; 
+            margin-bottom: 2rem; 
+            border-bottom: 2px solid #e0eef2; 
+            padding-bottom: 1rem; 
+            font-size: 0.95rem;
+        }
+        
+        .flex-row { 
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .panel { 
+            background: linear-gradient(135deg, #f8fbfd 0%, #f0f7fa 100%);
+            border-radius: 20px; 
+            padding: 1.8rem; 
+            border: 1px solid #d5e5ea; 
+            transition: all 0.3s ease;
+        }
+        
+        .panel:hover {
+            border-color: #b8d4dc;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+        }
+        
+        .panel h2 { 
+            font-size: 1.25rem; 
+            font-weight: 700; 
+            margin-bottom: 1.5rem; 
+            color: #0c4552; 
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .input-group { 
+            margin-bottom: 1.2rem; 
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        
+        .input-group label { 
+            font-size: 0.9rem; 
+            font-weight: 500; 
+            color: #1a4f5c; 
+        }
+        
+        .input-group input { 
+            width: 120px;
+            padding: 0.7rem 1rem; 
+            border-radius: 12px; 
+            border: 2px solid #d0e3e9; 
+            background: white; 
+            font-size: 0.9rem;
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.2s ease;
+            text-align: right;
+        }
+        
+        .input-group input:focus { 
+            outline: none;
+            border-color: #007a8c; 
+            box-shadow: 0 0 0 4px rgba(0,122,140,0.1); 
+        }
+        
+        .input-group input:disabled {
+            background: #e8f3f6;
+            cursor: not-allowed;
+            color: #5a7d88;
+        }
+        
+        .input-group .unit { 
+            font-size: 0.85rem;
+            color: #3b6e7a; 
+            font-weight: 500;
+            min-width: 80px;
+        }
+        
+        .assumption-note { 
+            font-size: 0.8rem; 
+            background: #e5f2f6; 
+            padding: 0.6rem 1.2rem; 
+            border-radius: 12px; 
+            margin-top: 1rem;
+            color: #2b6572;
+            border-left: 3px solid #8fc0cc;
+        }
+        
+        .info-badge { 
+            background: linear-gradient(135deg, #c5e0e8 0%, #d5eaf0 100%);
+            border-radius: 16px; 
+            padding: 1rem 1.5rem; 
+            font-size: 0.95rem; 
+            color: #0a4752; 
+            margin-bottom: 1.5rem; 
+            font-weight: 500;
+            border: 1px solid #afd4de;
+        }
+        
+        .info-note {
+            background: #fff9e6;
+            border-left: 3px solid #ffc107;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+            color: #664d03;
+        }
+        
+        .info-note strong {
+            color: #523d02;
+        }
+        
+        button { 
+            background: linear-gradient(135deg, #0d6070 0%, #0a4f5c 100%);
+            color: white; 
+            border: none; 
+            font-size: 1.1rem; 
+            font-weight: 700; 
+            padding: 1.1rem 2.5rem; 
+            border-radius: 16px; 
+            width: 100%; 
+            cursor: pointer; 
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(13,96,112,0.3);
+            font-family: 'DM Sans', sans-serif;
+        }
+        
+        button:hover { 
+            background: linear-gradient(135deg, #0a4f5c 0%, #083d48 100%);
+            box-shadow: 0 6px 24px rgba(13,96,112,0.4);
+            transform: translateY(-2px);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .results { 
+            background: linear-gradient(145deg, #ffffff, #f9fcfd); 
+            border-radius: 20px; 
+            padding: 2rem; 
+            border: 2px solid #d5e5ea; 
+            margin-top: 2rem;
+        }
+        
+        .results h2 { 
+            font-size: 1.5rem; 
+            font-weight: 700; 
+            margin-bottom: 2rem; 
+            color: #0a3b45; 
+        }
+        
+        .result-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); 
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .result-item { 
+            background: white; 
+            border-radius: 16px; 
+            padding: 1.5rem; 
+            border: 2px solid #e5eff2;
+            transition: all 0.3s ease;
+        }
+        
+        .result-item:hover {
+            border-color: #c2d7dd;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+            transform: translateY(-2px);
+        }
+        
+        .result-label { 
+            font-size: 0.75rem; 
+            text-transform: uppercase; 
+            color: #5a7d88; 
+            font-weight: 700; 
+            margin-bottom: 0.6rem;
+            letter-spacing: 0.5px;
+        }
+        
+        .result-value { 
+            font-size: 2rem; 
+            font-weight: 700; 
+            line-height: 1.2; 
+            color: #06323c; 
+            margin-bottom: 0.3rem;
+        }
+        
+        .result-unit { 
+            font-size: 1rem; 
+            color: #3e6975; 
+            font-weight: 600;
+        }
+        
+        .result-footnote { 
+            font-size: 0.8rem; 
+            color: #5a7d88; 
+            margin-top: 0.6rem;
+            line-height: 1.4;
+        }
+        
+        .verdict { 
+            margin-top: 1.5rem; 
+            background: linear-gradient(135deg, #dcecf1 0%, #e8f3f6 100%);
+            border-radius: 16px; 
+            padding: 1.5rem 2rem; 
+            font-weight: 600;
+            font-size: 1.05rem;
+            border: 2px solid #c2d7dd;
+        }
+        
+        .verdict.positive {
+            background: linear-gradient(135deg, #d4edda 0%, #e1f5e7 100%);
+            border-color: #a8d5b8;
+            color: #155724;
+        }
+        
+        .verdict.negative {
+            background: linear-gradient(135deg, #f8d7da 0%, #fce4e6 100%);
+            border-color: #e0a8ae;
+            color: #721c24;
+        }
+        
+        hr { 
+            border: none; 
+            border-top: 2px solid #e0eef2; 
+            margin: 2rem 0 1.5rem;
+        }
+        
+        .footnote { 
+            font-size: 0.85rem; 
+            color: #5a7d88; 
+            line-height: 1.8;
+        }
+        
+        .footnote b {
+            color: #3b6e7a;
+        }
+        
+        /* Tables */
+        .table-container {
+            margin-top: 2rem;
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            border: 2px solid #d5e5ea;
+        }
+        
+        .table-container h3 {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #0a3b45;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .table-wrapper {
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        
+        table thead {
+            background: linear-gradient(135deg, #0d6070 0%, #0a4f5c 100%);
+            color: white;
+        }
+        
+        table th {
+            padding: 0.9rem 0.7rem;
+            text-align: right;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        
+        table th:first-child {
+            text-align: left;
+            position: sticky;
+            left: 0;
+            background: linear-gradient(135deg, #0d6070 0%, #0a4f5c 100%);
+            z-index: 10;
+        }
+        
+        table td {
+            padding: 0.8rem 0.7rem;
+            text-align: right;
+            border-bottom: 1px solid #e5eff2;
+        }
+        
+        table td:first-child {
+            text-align: left;
+            font-weight: 600;
+            color: #0c4552;
+            position: sticky;
+            left: 0;
+            background: white;
+            z-index: 5;
+        }
+        
+        table tbody tr:hover {
+            background: #f8fbfd;
+        }
+        
+        table tbody tr:nth-child(5n) {
+            background: #f0f7fa;
+        }
+        
+        table tbody tr:nth-child(5n):hover {
+            background: #e8f3f6;
+        }
+        
+        .positive-value {
+            color: #155724;
+        }
+        
+        .negative-value {
+            color: #721c24;
+        }
+        
+        .highlight-row {
+            background: #fff9e6 !important;
+            font-weight: 600;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid #e0eef2;
+            flex-wrap: wrap;
+        }
+        
+        .tab {
+            padding: 0.8rem 1.5rem;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            color: #5a7d88;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.95rem;
+            width: auto;
+        }
+        
+        .tab:hover {
+            color: #0d6070;
+            background: #f8fbfd;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .tab.active {
+            color: #0d6070;
+            border-bottom-color: #0d6070;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .calculator {
+                padding: 1.5rem;
+            }
+            
+            .header-container {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .logo-container {
+                order: -1;
+                margin-bottom: 1rem;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .flex-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .input-group {
+                grid-template-columns: 1fr;
+                gap: 0.5rem;
+            }
+            
+            .input-group input {
+                width: 100%;
+            }
+            
+            .input-group .unit {
+                text-align: left;
+            }
+            
+            .result-value {
+                font-size: 1.5rem;
+            }
+            
+            table {
+                font-size: 0.75rem;
+            }
+            
+            table th, table td {
+                padding: 0.5rem 0.4rem;
+            }
+            
+            .table-container {
+                padding: 1rem;
+            }
+        }
+        
+        /* Print styles */
+        @media print {
+            body {
+                background: white;
+            }
+            
+            .calculator {
+                box-shadow: none;
+            }
+            
+            button {
+                display: none;
+            }
+            
+            .logo-container img {
+                height: 40px;
+            }
+            
+            .tabs {
+                display: none;
+            }
+            
+            .tab-content {
+                display: block !important;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="calculator">
+    <div class="header-container">
+        <div class="title-container">
+            <h1>⚡ Wirtschaftlichkeitssimulation <span>30/20 Jahre</span></h1>
+            <div style="font-size: 1.1rem; color: #2b6572; font-weight: 500; margin-top: 0.5rem;">
+                PV-Anlage + Grünstromspeicher
+            </div>
+        </div>
+        <div class="logo-container">
+            <img src="https://wirsol.de/wp-content/uploads/2023/08/wpower_transparent_2.png" alt="W Power Logo" loading="lazy">
+        </div>
+    </div>
+    
+    <div class="sub">✔ PV-Anlage 30 Jahre, Batterie 20 Jahre – nach 20 Jahren läuft PV allein weiter. Kein Batterieersatz.</div>
+    
+    <div class="info-note">
+        <strong>⚠️ Hinweis zu Abschreibungen:</strong> Dieses Modell ist eine <strong>Cashflow-basierte Rentabilitätsrechnung</strong> (NPV, IRR). 
+        Abschreibungen werden NICHT explizit berücksichtigt, da sie nicht zahlungswirksam sind. Die Investitionskosten fließen in Jahr 0 vollständig ein. 
+        Für steuerliche P&L-Betrachtungen müssten lineare/degressive Abschreibungen separat addiert werden.
+    </div>
+
+    <div class="flex-row">
+        <!-- Panel 1: Anlagendaten -->
+        <div class="panel">
+            <h2>📐 Anlagendaten</h2>
+            <div class="input-group">
+                <label>PV-Leistung</label>
+                <input type="number" id="pv_size_mw" value="10.0" step="0.1" min="0">
+                <span class="unit">MWp</span>
+            </div>
+            <div class="input-group">
+                <label>Batteriekapazität</label>
+                <input type="number" id="battery_size_mwh" value="20.0" step="0.1" min="0">
+                <span class="unit">MWh</span>
+            </div>
+            <div class="input-group">
+                <label>Spezifischer PV-Ertrag</label>
+                <input type="number" id="spec_yield" value="1000" step="10" min="0">
+                <span class="unit">kWh/kWp</span>
+            </div>
+            <div class="input-group">
+                <label>PV-Kosten (schlüsselfertig)</label>
+                <input type="number" id="cost_pv" value="550" step="10" min="0">
+                <span class="unit">€/kWp</span>
+            </div>
+            <div class="input-group">
+                <label>Batteriekosten (inkl. WR)</label>
+                <input type="number" id="cost_battery" value="250" step="10" min="0">
+                <span class="unit">€/kWh</span>
+            </div>
+            <div class="assumption-note">↳ Ihre ambitionierten Kosten – gut für Bid-Szenarien</div>
+        </div>
+
+        <!-- Panel 2: Erlöse & Betrieb -->
+        <div class="panel">
+            <h2>💰 Erlöse & Betrieb</h2>
+            <div class="input-group">
+                <label>☀️ Direktvergütung PV (Netz)</label>
+                <input type="number" id="pv_feed_price" value="0.075" step="0.005" min="0">
+                <span class="unit">€/kWh</span>
+            </div>
+            <div class="input-group">
+                <label>🔋 Vergütung Speicherentladung</label>
+                <input type="number" id="battery_feed_price" value="0.16" step="0.005" min="0">
+                <span class="unit">€/kWh</span>
+            </div>
+            <div class="input-group">
+                <label>Anteil PV durch Speicher</label>
+                <input type="number" id="storage_share" value="0.5" step="0.05" min="0" max="1">
+                <span class="unit">(0,5 = 50%)</span>
+            </div>
+            <div class="input-group">
+                <label>Batterie-Wirkungsgrad</label>
+                <input type="number" id="battery_eff" value="90" step="1" min="0" max="100">
+                <span class="unit">%</span>
+            </div>
+            <div class="input-group">
+                <label>PV-Degradation</label>
+                <input type="number" id="degradation" value="0.5" step="0.1" min="0">
+                <span class="unit">%/Jahr</span>
+            </div>
+            <div class="input-group">
+                <label>O&M PV</label>
+                <input type="number" id="om_pv" value="8" step="1" min="0">
+                <span class="unit">€/kWp/Jahr</span>
+            </div>
+            <div class="input-group">
+                <label>O&M Batterie</label>
+                <input type="number" id="om_battery" value="8" step="1" min="0">
+                <span class="unit">€/kWh/Jahr</span>
+            </div>
+        </div>
+
+        <!-- Panel 3: Lebensdauern & Finanzierung -->
+        <div class="panel">
+            <h2>⏳ Lebensdauern & Finanzierung</h2>
+            <div class="input-group">
+                <label>📅 PV-Lebensdauer (Projekt)</label>
+                <input type="number" id="pv_life" value="30" step="1" min="1">
+                <span class="unit">Jahre</span>
+            </div>
+            <div class="input-group">
+                <label>🔋 Batterie-Lebensdauer</label>
+                <input type="number" id="battery_life" value="20" step="1" min="1">
+                <span class="unit">Jahre</span>
+            </div>
+            <div style="height:0.5rem;"></div>
+            <div class="input-group">
+                <label>Darlehenslaufzeit (Erstinvest)</label>
+                <input type="number" id="loan_term_initial" value="18" step="1" min="1">
+                <span class="unit">Jahre</span>
+            </div>
+            <div class="input-group">
+                <label>Debt / Equity</label>
+                <input type="text" id="debt_ratio" value="70/30" disabled>
+                <span class="unit">fest</span>
+            </div>
+            <div class="input-group">
+                <label>Fremdkapitalzins</label>
+                <input type="number" id="interest_rate" value="4.5" step="0.1" min="0">
+                <span class="unit">% p.a.</span>
+            </div>
+            <div class="input-group">
+                <label>Eigenkapital-Diskont</label>
+                <input type="number" id="eq_discount" value="7.0" step="0.1" min="0">
+                <span class="unit">%</span>
+            </div>
+            <div class="assumption-note">✔ Batterie wird NICHT ersetzt – ab Jahr 21 nur noch PV</div>
+        </div>
+    </div>
+
+    <div class="info-badge" id="infoMessage">
+        ⚙️ Nach <span id="batteryLifeDisplay">20</span> Jahren fällt der Speicher weg – PV speist dann komplett zur Direktvergütung ein.
+    </div>
+
+    <button onclick="calculate()">📊 Wirtschaftlichkeit berechnen</button>
+
+    <div class="results" id="results" style="display: none;">
+        <h2>📈 Ergebnisse der Wirtschaftlichkeitssimulation</h2>
+        <div class="result-grid" id="resultGrid"></div>
+        <div id="verdictMessage" class="verdict"></div>
+        <hr>
+        <div class="footnote" id="assumptionsSummary"></div>
+        
+        <!-- Detailed Tables -->
+        <div class="table-container">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab(event, 'cashflow')">📊 Cashflow-Rechnung (30 Jahre)</button>
+                <button class="tab" onclick="switchTab(event, 'pnl')">📋 P&L-Übersicht (30 Jahre)</button>
+            </div>
+            
+            <div id="cashflow-tab" class="tab-content active">
+                <h3>💰 Detaillierte Cashflow-Rechnung</h3>
+                <div class="table-wrapper">
+                    <table id="cashflowTable"></table>
+                </div>
+            </div>
+            
+            <div id="pnl-tab" class="tab-content">
+                <h3>📋 Profit & Loss Übersicht</h3>
+                <div class="table-wrapper">
+                    <table id="pnlTable"></table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Update battery life display on change
+    document.getElementById('battery_life').addEventListener('input', function() {
+        document.getElementById('batteryLifeDisplay').textContent = this.value;
+    });
+    
+    function switchTab(event, tabName) {
+        // Hide all tab contents
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.remove('active');
+        });
+        
+        // Remove active class from all tabs
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        
+        // Show selected tab content
+        document.getElementById(tabName + '-tab').classList.add('active');
+        
+        // Add active class to clicked tab
+        event.currentTarget.classList.add('active');
+    }
+
+    function calculate() {
+        try {
+            // ---------- Einlesen aller Eingaben ----------
+            const pvSizeMW = parseFloat(document.getElementById('pv_size_mw').value);
+            const batterySizeMWh = parseFloat(document.getElementById('battery_size_mwh').value);
+            const specYield = parseFloat(document.getElementById('spec_yield').value);
+            const costPvPerkWp = parseFloat(document.getElementById('cost_pv').value);
+            const costBatteryPerkWh = parseFloat(document.getElementById('cost_battery').value);
+            
+            const pvFeedPrice = parseFloat(document.getElementById('pv_feed_price').value);
+            const batteryFeedPrice = parseFloat(document.getElementById('battery_feed_price').value);
+            let storageShare = parseFloat(document.getElementById('storage_share').value);
+            const battEff = parseFloat(document.getElementById('battery_eff').value) / 100;
+            const degradation = parseFloat(document.getElementById('degradation').value) / 100;
+            const omPv = parseFloat(document.getElementById('om_pv').value);
+            const omBattery = parseFloat(document.getElementById('om_battery').value);
+            
+            const pvLife = parseInt(document.getElementById('pv_life').value);
+            const batteryLife = parseInt(document.getElementById('battery_life').value);
+            const loanTermInitial = parseInt(document.getElementById('loan_term_initial').value);
+            const interestRate = parseFloat(document.getElementById('interest_rate').value) / 100;
+            const eqDiscount = parseFloat(document.getElementById('eq_discount').value) / 100;
+            
+            // Input validation
+            if (isNaN(pvSizeMW) || isNaN(batterySizeMWh) || pvSizeMW <= 0 || batterySizeMWh <= 0) {
+                alert('Bitte geben Sie gültige Werte für PV-Leistung und Batteriekapazität ein.');
+                return;
+            }
+            
+            if (batteryLife > pvLife) {
+                alert('Die Batterie-Lebensdauer kann nicht länger als die PV-Lebensdauer sein.');
+                return;
+            }
+            
+            const debtRatio = 0.7;
+            const equityRatio = 0.3;
+            
+            // Umrechnung auf kW / kWh
+            const pvSize = pvSizeMW * 1000;
+            const batterySize = batterySizeMWh * 1000;
+            
+            // ---------- Erstinvestition (Jahr 0) ----------
+            const pvCapex = pvSize * costPvPerkWp;
+            const batteryCapex = batterySize * costBatteryPerkWh;
+            const totalCapex = pvCapex + batteryCapex;
+            const debtAmount = totalCapex * debtRatio;
+            const equityOutlay = totalCapex * equityRatio;
+            
+            // ---------- Annuität (Darlehen Erstinvest) ----------
+            let annuity = 0;
+            if (debtAmount > 0 && interestRate > 0 && loanTermInitial > 0) {
+                const r = interestRate;
+                const n = loanTermInitial;
+                annuity = debtAmount * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+            }
+            
+            // ---------- Detaillierte Jahresberechnungen für Tabellen ----------
+            let yearlyData = [];
+            
+            // ---------- Jährliche Cashflows (Jahr 0 .. pvLife) ----------
+            let cfForNpv = new Array(pvLife + 1).fill(0);
+            cfForNpv[0] = -equityOutlay;
+            
+            let cumulativeCf = cfForNpv[0];
+            let paybackYear = null;
+            
+            // Für gewichtete Einspeisevergütung (nur Jahr 1)
+            let firstYearEnergyDirect = 0, firstYearEnergyStored = 0;
+            
+            // Jahreschleife
+            let outstandingDebt = debtAmount;
+            
+            for (let t = 1; t <= pvLife; t++) {
+                // PV-Ertrag mit Degradation
+                const pvYield = pvSize * specYield * Math.pow(1 - degradation, t - 1);
+                
+                let totalRevenue, revenueDirect, revenueBattery, oAndM, debtService;
+                let directEnergy = 0, storedOut = 0;
+                let interestPayment = 0, principalPayment = 0;
+                
+                // ---------- Phase 1: Batterie vorhanden (t <= batteryLife) ----------
+                if (t <= batteryLife) {
+                    // Aufteilung Direkt / Speicher
+                    directEnergy = pvYield * (1 - storageShare);
+                    const storedIn = pvYield * storageShare;
+                    storedOut = storedIn * battEff;
+                    
+                    revenueDirect = directEnergy * pvFeedPrice;
+                    revenueBattery = storedOut * batteryFeedPrice;
+                    totalRevenue = revenueDirect + revenueBattery;
+                    
+                    // O&M mit Batterie
+                    oAndM = pvSize * omPv + batterySize * omBattery;
+                    
+                    // Für gewichteten Durchschnitt (nur Jahr 1)
+                    if (t === 1) {
+                        firstYearEnergyDirect = directEnergy;
+                        firstYearEnergyStored = storedOut;
+                    }
+                } 
+                // ---------- Phase 2: Batterie weg (t > batteryLife) ----------
+                else {
+                    // Nur noch PV-Einspeisung zum Direktpreis
+                    directEnergy = pvYield;
+                    storedOut = 0;
+                    revenueDirect = pvYield * pvFeedPrice;
+                    revenueBattery = 0;
+                    totalRevenue = revenueDirect;
+                    
+                    // O&M nur PV
+                    oAndM = pvSize * omPv;
+                }
+                
+                // Schuldendienst: Annuität solange Darlehen läuft
+                if (t <= loanTermInitial && outstandingDebt > 0) {
+                    debtService = annuity;
+                    interestPayment = outstandingDebt * interestRate;
+                    principalPayment = annuity - interestPayment;
+                    outstandingDebt = Math.max(0, outstandingDebt - principalPayment);
+                } else {
+                    debtService = 0;
+                    interestPayment = 0;
+                    principalPayment = 0;
+                }
+                
+                // EBITDA (vor Zinsen)
+                const ebitda = totalRevenue - oAndM;
+                
+                // EBIT (nach Zinsen, aber ohne Abschreibungen da cashflow-basiert)
+                const ebit = ebitda - interestPayment;
+                
+                // Cashflow (nach Kapitaldienst)
+                let cfEquity = totalRevenue - oAndM - debtService;
+                
+                cfForNpv[t] = cfEquity;
+                cumulativeCf += cfEquity;
+                
+                if (paybackYear === null && cumulativeCf >= 0) {
+                    const prevCumulative = cumulativeCf - cfEquity;
+                    if (cfEquity !== 0) {
+                        paybackYear = (t - 1) + (-prevCumulative) / cfEquity;
+                    }
+                }
+                
+                // Speichern für Tabellen
+                yearlyData.push({
+                    year: t,
+                    pvYield: pvYield,
+                    directEnergy: directEnergy,
+                    storedEnergy: storedOut,
+                    revenueDirect: revenueDirect,
+                    revenueBattery: revenueBattery,
+                    totalRevenue: totalRevenue,
+                    omCosts: oAndM,
+                    debtService: debtService,
+                    interestPayment: interestPayment,
+                    principalPayment: principalPayment,
+                    ebitda: ebitda,
+                    ebit: ebit,
+                    cashflow: cfEquity,
+                    cumulativeCf: cumulativeCf
+                });
+            }
+            
+            // ---------- Gewichtete durchschnittliche Einspeisevergütung (nur Jahr 1) ----------
+            const totalEnergyFirst = firstYearEnergyDirect + firstYearEnergyStored;
+            const totalRevenueFirst = firstYearEnergyDirect * pvFeedPrice + firstYearEnergyStored * batteryFeedPrice;
+            const weightedAvgFeed = totalEnergyFirst > 0 ? totalRevenueFirst / totalEnergyFirst : pvFeedPrice;
+            
+            // ---------- NPV (Barwert) ----------
+            let npv = 0;
+            for (let t = 0; t <= pvLife; t++) {
+                npv += cfForNpv[t] / Math.pow(1 + eqDiscount, t);
+            }
+            
+            // ---------- IRR ----------
+            const irr = calculateIRR(cfForNpv);
+            
+            // ---------- Einfache EK-Rendite (Ø CF / eingesetztes EK) ----------
+            let sumCf = 0;
+            for (let t = 1; t <= pvLife; t++) sumCf += cfForNpv[t];
+            const avgAnnualCf = sumCf / pvLife;
+            const simpleRoe = equityOutlay > 0 ? (avgAnnualCf / equityOutlay) * 100 : 0;
+            
+            // ---------- Cashflow Jahr 1 ----------
+            const firstYearCf = cfForNpv[1] || 0;
+            
+            // ---------- Formatierung ----------
+            const formatEur = (val) => new Intl.NumberFormat('de-DE', { 
+                style: 'currency', 
+                currency: 'EUR', 
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(val);
+            
+            const formatNumber = (val) => new Intl.NumberFormat('de-DE', { 
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(val);
+            
+            const formatEurPerMWh = (val) => (val * 1000).toFixed(1) + ' €/MWh';
+            const formatPercent = (val) => val.toFixed(2) + '%';
+            const formatYears = (val) => {
+                if (val === null || val > pvLife) return '> ' + pvLife + ' J.';
+                return val.toFixed(1) + ' J.';
+            };
+            
+            // ---------- Ergebnisse rendern ----------
+            let gridHtml = `
+                <div class="result-item">
+                    <div class="result-label">Gesamtinvestition</div>
+                    <div class="result-value">${formatEur(totalCapex)}</div>
+                    <div class="result-footnote">${pvSizeMW.toFixed(1)} MWp · ${batterySizeMWh.toFixed(1)} MWh</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Eigenkapitaleinsatz</div>
+                    <div class="result-value">${formatEur(equityOutlay)}</div>
+                    <div class="result-footnote">30% des CAPEX</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Kapitaldienst (p.a.)</div>
+                    <div class="result-value">${formatEur(annuity)}</div>
+                    <div class="result-footnote">Zins ${(interestRate*100).toFixed(1)}% · ${loanTermInitial} J.</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Cashflow Jahr 1</div>
+                    <div class="result-value">${formatEur(firstYearCf)}</div>
+                    <div class="result-footnote">mit Grünstromspeicher</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Kapitalwert (NPV)</div>
+                    <div class="result-value">${formatEur(npv)}</div>
+                    <div class="result-footnote">Diskont ${(eqDiscount*100).toFixed(1)}%</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">IRR (Eigenkapital)</div>
+                    <div class="result-value">${irr !== null ? formatPercent(irr*100) : '—'}</div>
+                    <div class="result-footnote">interner Zinsfuß</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Einfache EK-Rendite</div>
+                    <div class="result-value">${formatPercent(simpleRoe)}</div>
+                    <div class="result-footnote">Ø Jahres-CF / Equity</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">Payback (undisk.)</div>
+                    <div class="result-value">${formatYears(paybackYear)}</div>
+                    <div class="result-footnote">Rückfluss Eigenkapital</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">⚖️ Gewichtete Einspeisevergütung</div>
+                    <div class="result-value">${(weightedAvgFeed*1000).toFixed(1)}</div>
+                    <div class="result-unit">€/MWh</div>
+                    <div class="result-footnote">Jahr 1: Mix PV direkt ${formatEurPerMWh(pvFeedPrice)} / Speicher ${formatEurPerMWh(batteryFeedPrice)}</div>
+                </div>
+            `;
+            document.getElementById('resultGrid').innerHTML = gridHtml;
+            
+            // ---------- Verdict mit Styling ----------
+            let verdict = '';
+            let verdictClass = 'verdict';
+            
+            if (npv > 0) {
+                verdict = '✅ Projekt ist wirtschaftlich RENTABEL (NPV > 0, IRR > ' + (eqDiscount*100).toFixed(1) + '%)';
+                verdictClass += ' positive';
+            } else if (npv < 0) {
+                verdict = '⚠️ Projekt ist wirtschaftlich NICHT RENTABEL (NPV < 0)';
+                verdictClass += ' negative';
+            } else {
+                verdict = '⚖️ Grenzfall (NPV ≈ 0)';
+            }
+            
+            const verdictElement = document.getElementById('verdictMessage');
+            verdictElement.innerHTML = verdict;
+            verdictElement.className = verdictClass;
+            
+            // ---------- Fusszeile ----------
+            document.getElementById('assumptionsSummary').innerHTML = `
+                <b>Lebensdauern:</b> PV ${pvLife} Jahre, Grünstromspeicher ${batteryLife} Jahre → <u>kein Ersatz</u>, ab Jahr ${batteryLife + 1} nur noch PV.<br>
+                <b>Kosten:</b> PV ${costPvPerkWp} €/kWp, Batterie ${costBatteryPerkWh} €/kWh. O&M PV ${omPv} €/kWp/Jahr, Batterie ${omBattery} €/kWh/Jahr (entfällt nach Jahr ${batteryLife}).<br>
+                <b>Erlöse:</b> PV direkt ${pvFeedPrice.toFixed(3)} €/kWh, Speicher ${batteryFeedPrice.toFixed(3)} €/kWh, Anteil Speicher ${(storageShare*100).toFixed(0)}%, η ${(battEff*100).toFixed(0)}%.<br>
+                <b>Finanzierung:</b> 70% Fremdkapital (${(interestRate*100).toFixed(1)}% p.a.), ${loanTermInitial} Jahre Annuität, Kapitaldienst bis Jahr ${Math.min(loanTermInitial, pvLife)}.
+            `;
+            
+            // ---------- Cashflow-Tabelle erstellen ----------
+            let cashflowTableHtml = `
+                <thead>
+                    <tr>
+                        <th>Jahr</th>
+                        <th>PV-Ertrag (kWh)</th>
+                        <th>Erlöse Gesamt (€)</th>
+                        <th>O&M Kosten (€)</th>
+                        <th>Kapitaldienst (€)</th>
+                        <th>Cashflow (€)</th>
+                        <th>Kumuliert (€)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="highlight-row">
+                        <td>0</td>
+                        <td>—</td>
+                        <td>—</td>
+                        <td>—</td>
+                        <td>—</td>
+                        <td class="negative-value">${formatEur(-equityOutlay)}</td>
+                        <td class="negative-value">${formatEur(-equityOutlay)}</td>
+                    </tr>
+            `;
+            
+            yearlyData.forEach(data => {
+                const cfClass = data.cashflow >= 0 ? 'positive-value' : 'negative-value';
+                const cumClass = data.cumulativeCf >= 0 ? 'positive-value' : 'negative-value';
+                const rowClass = (data.year === batteryLife || data.year === batteryLife + 1) ? 'class="highlight-row"' : '';
+                
+                cashflowTableHtml += `
+                    <tr ${rowClass}>
+                        <td>${data.year}</td>
+                        <td>${formatNumber(data.pvYield)}</td>
+                        <td>${formatEur(data.totalRevenue)}</td>
+                        <td>${formatEur(data.omCosts)}</td>
+                        <td>${formatEur(data.debtService)}</td>
+                        <td class="${cfClass}">${formatEur(data.cashflow)}</td>
+                        <td class="${cumClass}">${formatEur(data.cumulativeCf)}</td>
+                    </tr>
+                `;
+            });
+            
+            cashflowTableHtml += '</tbody>';
+            document.getElementById('cashflowTable').innerHTML = cashflowTableHtml;
+            
+            // ---------- P&L-Tabelle erstellen ----------
+            let pnlTableHtml = `
+                <thead>
+                    <tr>
+                        <th>Jahr</th>
+                        <th>Erlöse PV Direkt (€)</th>
+                        <th>Erlöse Speicher (€)</th>
+                        <th>Erlöse Gesamt (€)</th>
+                        <th>O&M Kosten (€)</th>
+                        <th>EBITDA (€)</th>
+                        <th>Zinskosten (€)</th>
+                        <th>EBIT (€)</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+            
+            yearlyData.forEach(data => {
+                const ebitdaClass = data.ebitda >= 0 ? 'positive-value' : 'negative-value';
+                const ebitClass = data.ebit >= 0 ? 'positive-value' : 'negative-value';
+                const rowClass = (data.year === batteryLife || data.year === batteryLife + 1) ? 'class="highlight-row"' : '';
+                
+                pnlTableHtml += `
+                    <tr ${rowClass}>
+                        <td>${data.year}</td>
+                        <td>${formatEur(data.revenueDirect)}</td>
+                        <td>${formatEur(data.revenueBattery)}</td>
+                        <td>${formatEur(data.totalRevenue)}</td>
+                        <td>${formatEur(data.omCosts)}</td>
+                        <td class="${ebitdaClass}">${formatEur(data.ebitda)}</td>
+                        <td>${formatEur(data.interestPayment)}</td>
+                        <td class="${ebitClass}">${formatEur(data.ebit)}</td>
+                    </tr>
+                `;
+            });
+            
+            pnlTableHtml += '</tbody>';
+            document.getElementById('pnlTable').innerHTML = pnlTableHtml;
+            
+            // Show results section with smooth animation
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            
+        } catch (error) {
+            console.error('Calculation error:', error);
+            alert('Ein Fehler ist bei der Berechnung aufgetreten. Bitte überprüfen Sie Ihre Eingaben.');
+        }
+    }
+    
+    // IRR-Berechnung (Newton + Binary Search Fallback)
+    function calculateIRR(cashflows) {
+        if (cashflows.length < 2) return null;
+        
+        let guess = 0.07;
+        const maxIter = 50;
+        const eps = 1e-8;
+        
+        // Newton-Raphson Method
+        for (let i = 0; i < maxIter; i++) {
+            let npv = 0, dnpv = 0;
+            for (let t = 0; t < cashflows.length; t++) {
+                const discount = Math.pow(1 + guess, t);
+                npv += cashflows[t] / discount;
+                dnpv += -t * cashflows[t] / Math.pow(1 + guess, t + 1);
+            }
+            
+            if (Math.abs(npv) < eps) return guess;
+            if (dnpv === 0) break;
+            
+            let newGuess = guess - npv / dnpv;
+            if (Math.abs(newGuess - guess) < eps) return guess;
+            
+            guess = newGuess;
+        }
+        
+        // Fallback to binary search if Newton-Raphson fails
+        if (guess < -0.5 || guess > 2) {
+            return irrBinarySearch(cashflows, -0.1, 0.99);
+        }
+        
+        return guess;
+    }
+    
+    function irrBinarySearch(cashflows, low, high) {
+        const maxIter = 100;
+        const eps = 1e-6;
+        
+        let fLow = 0, fHigh = 0;
+        for (let t = 0; t < cashflows.length; t++) {
+            fLow += cashflows[t] / Math.pow(1 + low, t);
+            fHigh += cashflows[t] / Math.pow(1 + high, t);
+        }
+        
+        if (fLow * fHigh > 0) return null;
+        
+        for (let i = 0; i < maxIter; i++) {
+            let mid = (low + high) / 2;
+            let fMid = 0;
+            for (let t = 0; t < cashflows.length; t++) {
+                fMid += cashflows[t] / Math.pow(1 + mid, t);
+            }
+            
+            if (Math.abs(fMid) < eps) return mid;
+            
+            if (fLow * fMid <= 0) {
+                high = mid;
+                fHigh = fMid;
+            } else {
+                low = mid;
+                fLow = fMid;
+            }
+        }
+        
+        return (low + high) / 2;
+    }
+    
+    // Calculate on page load
+    window.addEventListener('load', calculate);
+</script>
+</body>
+</html>
